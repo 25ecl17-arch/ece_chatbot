@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ECE Tutor - Chatbot for Engineers</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            display: flex;
+            height: 80vh;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 300px;
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px 20px;
+            overflow-y: auto;
+            border-right: 3px solid #667eea;
+        }
+
+        .sidebar-header {
+            margin-bottom: 30px;
+            text-align: center;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+            padding-bottom: 15px;
+        }
+
+        .sidebar-header h2 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .sidebar-header p {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .topics-section h3 {
+            font-size: 14px;
+            margin-top: 20px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            opacity: 0.8;
+        }
+
+        .topic-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px 15px;
+            margin: 8px 0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 13px;
+            border-left: 3px solid transparent;
+        }
+
+        .topic-item:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-left-color: #fff;
+            transform: translateX(5px);
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #f8f9fa;
+        }
+
+        .header {
+            background: white;
+            padding: 20px 30px;
+            border-bottom: 1px solid #e0e0e0;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            color: #888;
+            font-size: 13px;
+        }
+
+        .chat-area {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .message {
+            max-width: 70%;
+            padding: 15px 20px;
+            border-radius: 12px;
+            word-wrap: break-word;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .user-message {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 18px 18px 5px 18px;
+        }
+
+        .bot-message {
+            align-self: flex-start;
+            background: white;
+            color: #333;
+            border-radius: 18px 18px 18px 5px;
+            border: 1px solid #e0e0e0;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .bot-message.loading {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+        }
+
+        .typing-indicator span {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #667eea;
+            animation: bounce 1.4s infinite;
+        }
+
+        .typing-indicator span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-indicator span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes bounce {
+            0%, 80%, 100% {
+                opacity: 0.5;
+                transform: translateY(0);
+            }
+            40% {
+                opacity: 1;
+                transform: translateY(-10px);
+            }
+        }
+
+        .input-area {
+            padding: 25px 30px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-wrapper {
+            flex: 1;
+            display: flex;
+            gap: 10px;
+        }
+
+        #message-input {
+            flex: 1;
+            padding: 12px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.3s ease;
+            font-family: inherit;
+        }
+
+        #message-input:focus {
+            border-color: #667eea;
+        }
+
+        #message-input::placeholder {
+            color: #aaa;
+        }
+
+        button {
+            padding: 12px 25px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .clear-btn {
+            background: #ff6b6b;
+            padding: 10px 20px;
+            font-size: 12px;
+        }
+
+        .clear-btn:hover {
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            height: 100%;
+            color: #aaa;
+        }
+
+        .empty-state h2 {
+            font-size: 28px;
+            margin-bottom: 10px;
+            color: #667eea;
+        }
+
+        .empty-state p {
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        .welcome-tips {
+            background: rgba(102, 126, 234, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 15px;
+            font-size: 12px;
+        }
+
+        .welcome-tips h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .welcome-tips li {
+            margin: 5px 0;
+            margin-left: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+                height: auto;
+            }
+
+            .sidebar {
+                width: 100%;
+                max-height: 200px;
+                display: flex;
+                overflow-x: auto;
+            }
+
+            .topics-section {
+                display: flex;
+                gap: 10px;
+                white-space: nowrap;
+            }
+
+            .message {
+                max-width: 90%;
+            }
+
+            .chat-area {
+                min-height: 400px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h2>🎓 ECE Tutor</h2>
+                <p>Your AI Learning Companion</p>
+            </div>
+
+            <div class="topics-section">
+                <h3>Topics</h3>
+                <div id="topics-list">
+                    <div class="topic-item">Digital Logic</div>
+                    <div class="topic-item">Microprocessor</div>
+                    <div class="topic-item">Circuit Analysis</div>
+                    <div class="topic-item">Electromagnetics</div>
+                    <div class="topic-item">Signals & Systems</div>
+                    <div class="topic-item">Power Systems</div>
+                    <div class="topic-item">Communication</div>
+                    <div class="topic-item">Semiconductor</div>
+                    <div class="topic-item">Control System</div>
+                    <div class="topic-item">DSP</div>
+                    <div class="topic-item">Verilog</div>
+                    <div class="topic-item">Mathematics</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Header -->
+            <div class="header">
+                <h1>ECE Tutor Bot</h1>
+                <p>Ask anything about Electrical & Computer Engineering!</p>
+            </div>
+
+            <!-- Chat Area -->
+            <div class="chat-area" id="chat-area">
+                <div class="empty-state">
+                    <h2>Welcome to ECE Tutor! 👋</h2>
+                    <p>Your personal AI tutor for Electrical & Computer Engineering</p>
+                    <div class="welcome-tips">
+                        <h3>How to get started:</h3>
+                        <ul style="text-align: left;">
+                            <li>Ask about any ECE topic you're studying</li>
+                            <li>Click on topic suggestions in the sidebar</li>
+                            <li>Ask specific questions about circuits, signals, or code</li>
+                            <li>Get instant explanations and learning tips</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="input-area">
+                <div class="input-wrapper">
+                    <input 
+                        type="text" 
+                        id="message-input" 
+                        placeholder="Type your question here... e.g., 'Explain Kirchhoff's laws'"
+                        autocomplete="off"
+                    >
+                    <button id="send-btn">Send</button>
+                </div>
+                <button class="clear-btn" id="clear-btn">Clear Chat</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ECE Knowledge Base (Built-in)
+        const ECE_KNOWLEDGE = {
+            "digital logic": {
+                "keywords": ["digital", "logic", "gate", "circuit", "boolean"],
+                "response": "Digital Logic is fundamental to ECE. It involves Boolean algebra, logic gates (AND, OR, NOT, XOR), combinational circuits (multiplexers, adders), and sequential circuits (flip-flops, counters). Would you like to know about truth tables or specific gate operations?"
+            },
+            "microprocessor": {
+                "keywords": ["microprocessor", "cpu", "processor", "instruction", "register"],
+                "response": "Microprocessors execute instructions and control computer operations. Key concepts include instruction sets, registers, memory hierarchy (cache, RAM, ROM), and fetch-decode-execute cycles. Intel x86, ARM, and MIPS are common architectures. What specific aspect interests you?"
+            },
+            "circuit analysis": {
+                "keywords": ["circuit", "analysis", "voltage", "current", "resistance", "ohm", "nodal", "mesh"],
+                "response": "Circuit Analysis uses Kirchhoff's laws (KVL, KCL), Ohm's law (V=IR), and methods like nodal analysis and mesh analysis. Key components include resistors, capacitors, inductors. Would you like help with AC circuits, DC circuits, or Thevenin equivalent?"
+            },
+            "electromagnetics": {
+                "keywords": ["electromagnetics", "magnetic", "field", "maxwell", "wave", "antenna"],
+                "response": "Electromagnetics covers electric and magnetic fields, Maxwell's equations, wave propagation, and antenna theory. Important for RF design, transmission lines, and wireless communication. Which topic would you explore further?"
+            },
+            "signals and systems": {
+                "keywords": ["signal", "system", "fourier", "laplace", "transform", "frequency"],
+                "response": "Signals & Systems involves signal processing, Fourier analysis, Laplace transforms, and system behavior. Applications include filtering, modulation, and digital signal processing (DSP). Interested in continuous or discrete signals?"
+            },
+            "power systems": {
+                "keywords": ["power", "energy", "grid", "transformer", "motor", "generator"],
+                "response": "Power Systems deal with generation, transmission, and distribution of electrical power. Topics include three-phase systems, transformers, motors, generators, and power flow analysis. What's your focus area?"
+            },
+            "communication": {
+                "keywords": ["communication", "modulation", "channel", "bandwidth", "noise", "signal"],
+                "response": "Communication Systems cover modulation schemes (AM, FM, QAM), channel characteristics, noise effects, and information theory. Key metrics are bandwidth, data rate, and signal-to-noise ratio (SNR). What type of communication system?"
+            },
+            "semiconductor": {
+                "keywords": ["semiconductor", "diode", "transistor", "bjt", "fet", "mosfet"],
+                "response": "Semiconductors form the basis of modern electronics. BJTs and FETs are transistors used for amplification and switching. Diodes control current flow. Understanding P-N junctions and band structure is essential. Which device would you like to learn about?"
+            },
+            "control system": {
+                "keywords": ["control", "feedback", "stability", "bode", "transfer", "pid"],
+                "response": "Control Systems regulate system behavior using feedback loops. Key concepts include transfer functions, Bode plots, stability analysis (Nyquist, Routh-Hurwitz), and PID controllers. What control problem are you working on?"
+            },
+            "digital signal processing": {
+                "keywords": ["dsp", "digital signal", "filter", "convolution", "fft"],
+                "response": "Digital Signal Processing involves sampling, quantization, filtering, and FFT. Applications include audio processing, image processing, and real-time systems. Are you interested in FIR/IIR filters or frequency domain analysis?"
+            },
+            "verilog": {
+                "keywords": ["verilog", "hdl", "fpga", "synthesis", "simulation"],
+                "response": "Verilog is a Hardware Description Language (HDL) used for FPGA and ASIC design. It describes digital circuits using modules, always blocks, and combinational logic. Are you learning Verilog basics or advanced synthesis?"
+            },
+            "mathematics": {
+                "keywords": ["math", "algebra", "calculus", "linear", "differential equation"],
+                "response": "Mathematics is crucial for ECE! Core areas include linear algebra (matrices, eigenvalues), calculus (derivatives, integrals), differential equations, and complex analysis. Which mathematical concept can I help you with?"
+            }
+        };
+
+        const chatArea = document.getElementById('chat-area');
+        const messageInput = document.getElementById('message-input');
+        const sendBtn = document.getElementById('send-btn');
+        const clearBtn = document.getElementById('clear-btn');
+        const topicsList = document.getElementById('topics-list');
+
+        let isFirstMessage = true;
+
+        function clearEmptyState() {
+            if (isFirstMessage) {
+                chatArea.innerHTML = '';
+                isFirstMessage = false;
+            }
+        }
+
+        function addMessage(text, isUser) {
+            clearEmptyState();
+            const message = document.createElement('div');
+            message.className = `message ${isUser ? 'user-message' : 'bot-message'}`;
+            message.textContent = text;
+            chatArea.appendChild(message);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        function showLoadingIndicator() {
+            clearEmptyState();
+            const message = document.createElement('div');
+            message.className = 'message bot-message loading';
+            message.innerHTML = `
+                <div class="typing-indicator">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+            `;
+            message.id = 'loading-indicator';
+            chatArea.appendChild(message);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        function removeLoadingIndicator() {
+            const loader = document.getElementById('loading-indicator');
+            if (loader) loader.remove();
+        }
+
+        function analyzeQuery(query) {
+            const queryLower = query.toLowerCase();
+            
+            for (const topic in ECE_KNOWLEDGE) {
+                const data = ECE_KNOWLEDGE[topic];
+                for (const keyword of data.keywords) {
+                    if (queryLower.includes(keyword)) {
+                        return data.response;
+                    }
+                }
+            }
+            
+            return null;
+        }
+
+        function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message) return;
+
+            addMessage(message, true);
+            messageInput.value = '';
+            messageInput.focus();
+
+            showLoadingIndicator();
+
+            // Simulate slight delay for natural feel
+            setTimeout(() => {
+                const response = analyzeQuery(message);
+                removeLoadingIndicator();
+
+                if (response) {
+                    addMessage(response, false);
+                } else {
+                    const defaultResponse = `I'm an ECE tutor chatbot! I can help with topics like:
+• Digital Logic & Circuit Design
+• Microprocessors & Microcontrollers
+• Circuit Analysis (AC/DC)
+• Electromagnetics & Waves
+• Signals & Systems
+• Power Systems
+• Communication Systems
+• Semiconductors & Devices
+• Control Systems
+• Digital Signal Processing
+• Verilog & FPGA
+• Mathematics for ECE
+
+Try asking me about any of these topics, or describe your specific problem!`;
+                    addMessage(defaultResponse, false);
+                }
+            }, 500);
+        }
+
+        function clearChat() {
+            chatArea.innerHTML = `
+                <div class="empty-state">
+                    <h2>Welcome to ECE Tutor! 👋</h2>
+                    <p>Your personal AI tutor for Electrical & Computer Engineering</p>
+                    <div class="welcome-tips">
+                        <h3>How to get started:</h3>
+                        <ul style="text-align: left;">
+                            <li>Ask about any ECE topic you're studying</li>
+                            <li>Click on topic suggestions in the sidebar</li>
+                            <li>Ask specific questions about circuits, signals, or code</li>
+                            <li>Get instant explanations and learning tips</li>
+                        </ul>
+                    </div>
+                </div>
+            `;
+            isFirstMessage = true;
+            messageInput.value = '';
+            messageInput.focus();
+        }
+
+        sendBtn.addEventListener('click', sendMessage);
+        clearBtn.addEventListener('click', clearChat);
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        // Topic suggestions
+        topicsList.addEventListener('click', (e) => {
+            if (e.target.classList.contains('topic-item')) {
+                messageInput.value = e.target.textContent;
+                messageInput.focus();
+            }
+        });
+
+        messageInput.focus();
+    </script>
+</body>
+</html>
